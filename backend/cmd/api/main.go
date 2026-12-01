@@ -15,6 +15,7 @@ import (
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/employees"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/identity"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/notification"
+	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/config"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/httpapi"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/mailer"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/migrate"
@@ -30,6 +31,9 @@ func main() {
 }
 
 func run() error {
+	if err := config.LoadDotEnv(); err != nil {
+		return err
+	}
 	db, pool, err := postgres.Open(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return err

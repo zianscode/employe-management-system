@@ -12,6 +12,7 @@ import (
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/employees"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/identity"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/modules/settings"
+	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/config"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/migrate"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/postgres"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/web"
@@ -40,6 +41,9 @@ func run(rawEmail, rawName string) error {
 	name := strings.TrimSpace(rawName)
 	if !web.Text(name, 1, 150) {
 		return errors.New("a name of 1–150 characters is required")
+	}
+	if err := config.LoadDotEnv(); err != nil {
+		return err
 	}
 	password := os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")
 	if password == "" {

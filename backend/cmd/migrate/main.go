@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/config"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/migrate"
 	"github.com/fajarfauzian/employe_management_frontend/backend/internal/platform/postgres"
 )
@@ -21,6 +22,9 @@ func main() {
 func run(args []string) error {
 	if len(args) != 1 || (args[0] != "status" && args[0] != "up" && args[0] != "baseline") {
 		return errors.New("usage: migrate status | up | baseline")
+	}
+	if err := config.LoadDotEnv(); err != nil {
+		return err
 	}
 	_, pool, err := postgres.Open(os.Getenv("DATABASE_URL"))
 	if err != nil {

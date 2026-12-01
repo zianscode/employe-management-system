@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Employee } from '#shared/types/employee.types'
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import { NuxtLink, UAvatar } from '#components'
+import { UAvatar } from '#components'
 
 const api = useApi()
 const { busy, submit } = useFeedback()
@@ -40,10 +40,10 @@ const counts = computed(() => {
   }
 })
 const columns: TableColumn<Employee>[] = [
-  fieldColumn('name', 'Karyawan', row => h(NuxtLink, { to: '/dashboard/employees/' + row.id, class: 'group flex items-center gap-3' }, () => [
+  fieldColumn('name', 'Karyawan', row => h('div', { class: 'flex items-center gap-3' }, [
     h(UAvatar, { src: row.avatar || undefined, alt: row.name, size: 'md' }),
     h('span', { class: 'min-w-0' }, [
-      h('span', { class: 'block font-medium text-highlighted group-hover:underline' }, row.name),
+      h('span', { class: 'block font-medium text-highlighted' }, row.name),
       h('span', { class: 'block text-xs text-muted' }, row.email)
     ])
   ])),
@@ -53,8 +53,7 @@ const columns: TableColumn<Employee>[] = [
     row.status === 'PROBATION' && row.probationDaysLeft != null
       ? h('small', { class: 'ps-4 text-xs text-muted' }, row.probationDaysLeft > 0 ? 'Sisa ' + row.probationDaysLeft + ' hari' : 'Masa percobaan selesai')
       : null
-  ])),
-  actionsColumn()
+  ]))
 ]
 const selected = ref<Employee | null>(null)
 const confirm = ref(false)
@@ -63,7 +62,8 @@ function ask(item: Employee, mode: typeof action.value) { selected.value = item;
 function menu(item: Employee): DropdownMenuItem[][] {
   return [[
     { label: 'Lihat detail', icon: 'i-lucide-user-round', to: '/dashboard/employees/' + item.id },
-    { label: 'Edit data', icon: 'i-lucide-pencil', to: '/dashboard/employees/' + item.id + '/edit' }
+    { label: 'Edit data', icon: 'i-lucide-pencil', to: '/dashboard/employees/' + item.id + '/edit' },
+    ...(ready(item) ? [{ label: 'Aktifkan karyawan', icon: 'i-lucide-badge-check', onSelect: () => ask(item, 'activate') }] : [])
   ], [
     { label: 'Hapus karyawan', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => ask(item, 'delete') }
   ]]
@@ -100,17 +100,13 @@ function exportEmployees() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Tidak ada karyawan yang cocok dengan pencarian atau filter ini."
+      :row-open="item => navigateTo('/dashboard/employees/' + item.id)"
+      :row-menu="menu"
     >
       <template #toolbar>
         <UInput v-model="query" icon="i-lucide-search" placeholder="Cari nama, NIP, atau email" aria-label="Cari karyawan" class="w-full sm:w-64" />
         <USelect v-model="departmentId" :items="departments" aria-label="Divisi" class="w-full sm:w-44" />
         <USelect v-model="status" :items="statuses" aria-label="Status karyawan" class="w-full sm:w-44" />
-      </template>
-      <template #actions="{ item }">
-        <div class="flex items-center justify-end gap-1">
-          <UButton v-if="ready(item)" size="sm" color="success" variant="soft" @click="ask(item, 'activate')">Aktifkan</UButton>
-          <SharedRowMenu :items="menu(item)" :label="'Tindakan untuk ' + item.name" />
-        </div>
       </template>
     </SharedDataTable>
     <SharedConfirm

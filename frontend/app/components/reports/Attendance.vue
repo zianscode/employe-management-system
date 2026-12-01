@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { AttendanceReportData } from '#shared/types/report.types'
 import type { AttendanceMonthlyRow } from '#shared/types/attendance.types'
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
+import { isAdminRole } from '#shared/constants/roles'
 const props = defineProps<{ report: AttendanceReportData }>()
+const { user } = useSession()
+const admin = computed(() => isAdminRole(user.value?.role))
 const search = ref('')
 const rows = computed(() => props.report.rows.filter(row => searchMatches(search.value, row.nama, row.nip, row.divisi)))
 const categories = [
@@ -17,6 +20,8 @@ const columns: TableColumn<AttendanceMonthlyRow>[] = [
   fieldColumn('terlambat', 'Terlambat'), fieldColumn('izin', 'Izin'), fieldColumn('sakit', 'Sakit'), fieldColumn('alpha', 'Tidak hadir'),
   fieldColumn('menitTerlambat', 'Menit terlambat'), fieldColumn('jamLembur', 'Jam lembur')
 ]
+const profile = (item: AttendanceMonthlyRow) => '/dashboard/employees/' + item.employeeId
+const menu = (item: AttendanceMonthlyRow): DropdownMenuItem[][] => [[{ label: 'Lihat data karyawan', icon: 'i-lucide-user-round', to: profile(item) }]]
 </script>
 
 <template>
@@ -45,7 +50,14 @@ const columns: TableColumn<AttendanceMonthlyRow>[] = [
         </figure>
       </div>
     </SharedPanel>
-    <SharedDataTable title="Rekap per karyawan" :rows="rows" :columns="columns" empty="Tidak ada karyawan yang cocok dengan pencarian ini.">
+    <SharedDataTable
+      title="Rekap per karyawan"
+      :rows="rows"
+      :columns="columns"
+      empty="Tidak ada karyawan yang cocok dengan pencarian ini."
+      :row-open="admin ? item => navigateTo(profile(item)) : undefined"
+      :row-menu="admin ? menu : undefined"
+    >
       <template #toolbar>
         <UInput v-model="search" icon="i-lucide-search" placeholder="Cari karyawan atau divisi" aria-label="Cari rekap absensi" class="w-full sm:w-64" />
       </template>

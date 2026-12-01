@@ -1,10 +1,56 @@
 <script setup lang="ts" generic="T extends object">
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui'
 import { UButton, UIcon } from '#components'
 
 const props = withDefaults(defineProps<{
   rows: T[]; columns: TableColumn<T>[]; loading?: boolean; error?: string; empty?: string; pageSize?: number; title?: string; description?: string
-}>(), { empty: 'Belum ada data', pageSize: 10, error: undefined, title: undefined, description: undefined })
+  rowOpen?: (row: T) => void; rowMenu?: (row: T) => DropdownMenuItem[][]
+}>(), { empty: 'Belum ada data', pageSize: 10, error: undefined, title: undefined, description: undefined, rowOpen: undefined, rowMenu: undefined })
+const menu = shallowRef<DropdownMenuItem[][]>([])
+const hint = computed(() => props.rowOpen && props.rowMenu
+  ? { mouse: 'Klik baris untuk membuka detail, atau klik kanan untuk aksi lain.', touch: 'Ketuk baris untuk membuka detail, atau tekan lama untuk aksi lain.' }
+  : props.rowMenu ? { mouse: 'Klik kanan pada baris untuk melihat aksi.', touch: 'Tekan lama pada baris untuk melihat aksi.' }
+    : props.rowOpen ? { mouse: 'Klik baris untuk membuka detail.', touch: 'Ketuk baris untuk membuka detail.' } : null)
+function openRow(_: Event, row: TableRow<T>) {
+  props.rowOpen?.(row.original)
+}
+function focusOnly() {}
+function actionsFor(row: T) {
+  return (props.rowMenu?.(row) ?? []).filter(group => group.length)
+}
+function rowContext(event: Event, row: TableRow<T>) {
+  menu.value = actionsFor(row.original)
+  if (!menu.value.length) event.stopPropagation()
+}
+let pressed = 0
+function touchRow(event: PointerEvent) {
+  if (event.pointerType === 'mouse' || !props.rowMenu) return
+  pressed = event.timeStamp
+  const row = (event.target as HTMLElement).closest('tbody tr')
+  const item = row?.parentElement ? visible.value[[...row.parentElement.children].indexOf(row)] : undefined
+  menu.value = item ? actionsFor(item) : []
+}
+function release() {
+  pressed = 0
+}
+function swallow(event: MouseEvent) {
+  if (pressed && event.timeStamp - pressed > 650) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  pressed = 0
+}
+onMounted(() => {
+  window.addEventListener('pointerdown', release, true)
+  window.addEventListener('click', swallow, true)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', release, true)
+  window.removeEventListener('click', swallow, true)
+})
+function areaContext(event: Event) {
+  if (!menu.value.length) event.stopPropagation()
+}
 const page = ref(1)
 const sorting = ref<{ id: string; desc: boolean }[]>([])
 const ordered = computed(() => {
@@ -60,17 +106,34 @@ const columns = computed<TableColumn<T>[]>(() => props.columns.map(column => {
       <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto"><slot name="toolbar" /></div>
     </template>
     <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-alert" title="Data tidak dapat dimuat" :description="error" />
-    <div v-else class="overflow-hidden rounded-2xl ring ring-default">
-      <UTable :data="visible" :columns="columns" :loading="loading" class="w-full">
-        <template #empty>
-          <div class="flex flex-col items-center gap-2 py-8 text-muted">
-            <UIcon name="i-lucide-inbox" class="size-6" aria-hidden="true" />
-            <p class="text-sm whitespace-normal">{{ empty }}</p>
-          </div>
-        </template>
-        <template v-if="$slots.actions" #actions-cell="{ row }"><slot name="actions" :item="row.original" /></template>
-      </UTable>
-    </div>
+    <UContextMenu v-else :items="menu" :disabled="!rowMenu">
+      <div class="overflow-hidden rounded-2xl ring ring-default">
+        <div @pointerdown.capture="touchRow" @contextmenu.capture="menu = []" @contextmenu="areaContext">
+          <UTable
+            :data="visible"
+            :columns="columns"
+            :loading="loading"
+            :on-select="rowOpen ? openRow : rowMenu ? focusOnly : undefined"
+            :on-contextmenu="rowMenu ? rowContext : undefined"
+            :ui="{ tr: rowOpen ? 'data-[selectable=true]:cursor-pointer' : '' }"
+            class="w-full"
+          >
+            <template #empty>
+              <div class="flex flex-col items-center gap-2 py-8 text-muted">
+                <UIcon name="i-lucide-inbox" class="size-6" aria-hidden="true" />
+                <p class="text-sm whitespace-normal">{{ empty }}</p>
+              </div>
+            </template>
+          </UTable>
+        </div>
+      </div>
+    </UContextMenu>
+    <p v-if="!error && hint && rows.length" class="mt-3 flex items-center gap-1.5 text-xs text-muted">
+      <UIcon name="i-lucide-mouse-pointer-click" class="size-3.5 shrink-0 pointer-coarse:hidden" aria-hidden="true" />
+      <UIcon name="i-lucide-pointer" class="hidden size-3.5 shrink-0 pointer-coarse:block" aria-hidden="true" />
+      <span class="pointer-coarse:hidden">{{ hint.mouse }}</span>
+      <span class="hidden pointer-coarse:inline">{{ hint.touch }}</span>
+    </p>
     <footer v-if="!error && rows.length > pageSize" class="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-muted tabular-nums">{{ range }}</p>
       <UPagination

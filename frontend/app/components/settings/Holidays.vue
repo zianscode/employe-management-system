@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HolidayRow } from '#shared/types/settings.types'
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import { toDateKey } from '#shared/utils/date'
 const api = useApi()
 const { busy, submit } = useFeedback()
@@ -12,7 +12,10 @@ const editor = ref(false)
 const confirmation = ref(false)
 const selected = ref<HolidayRow | null>(null)
 const form = reactive({ date: '', name: '' })
-const columns: TableColumn<HolidayRow>[] = [fieldColumn('date', 'Tanggal'), fieldColumn('name', 'Nama hari libur'), actionsColumn()]
+const columns: TableColumn<HolidayRow>[] = [fieldColumn('date', 'Tanggal'), fieldColumn('name', 'Nama hari libur')]
+const menu = (item: HolidayRow): DropdownMenuItem[][] => [[
+  { label: 'Hapus hari libur', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { selected.value = item; confirmation.value = true } }
+]]
 async function save() {
   await submit(() => api.createHoliday({ date: form.date, name: form.name.trim() }), async () => {
     editor.value = false
@@ -37,13 +40,11 @@ async function remove() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Belum ada hari libur pada tahun ini."
+      :row-menu="menu"
     >
       <template #toolbar>
         <USelect v-model="year" :items="years" aria-label="Tahun" class="w-28" />
         <UButton icon="i-lucide-plus" @click="editor = true">Tambah hari libur</UButton>
-      </template>
-      <template #actions="{ item }">
-        <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" :aria-label="'Hapus ' + item.name" @click="selected = item; confirmation = true" />
       </template>
     </SharedDataTable>
     <UModal v-model:open="editor" title="Tambah hari libur">

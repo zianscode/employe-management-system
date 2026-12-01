@@ -40,9 +40,6 @@ export function statusDot(value: string, label = statusLabel(value)) {
 export function fieldColumn<T extends object>(key: keyof T & string, header: string, render?: (item: T) => VNodeChild): TableColumn<T> {
   return { accessorKey: key, header, ...(render ? { cell: ({ row }) => render(row.original) } : {}) }
 }
-export function actionsColumn<T extends object>(): TableColumn<T> {
-  return { id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Tindakan'), meta: { class: { td: 'w-px text-end' } } }
-}
 export function searchMatches(query: string, ...values: (string | number | undefined | null)[]) {
   const term = query.trim().toLowerCase()
   return values.some(value => String(value ?? '').toLowerCase().includes(term))
@@ -73,6 +70,12 @@ export function parseDate(value: string) {
 export function fullDateLabel(value: string) {
   const date = parseDate(value)
   return date ? fullDate.format(date) : value
+}
+const longDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+export function dateLabel(value?: string | null) {
+  if (!value) return ''
+  const date = parseDate(value)
+  return date ? longDate.format(date) : value
 }
 export function dateChip(value: string) {
   const date = parseDate(value)

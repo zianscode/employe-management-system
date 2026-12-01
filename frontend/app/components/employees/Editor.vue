@@ -37,7 +37,7 @@ watch(() => state.value.positionId, (id) => {
   if (department) state.value.departmentId = department.id
 })
 const identity: Field<EmployeeFormData>[] = [
-  { name: 'name', label: 'Nama lengkap', required: true }, { name: 'email', label: 'Email kantor', type: 'email', required: true },
+  { name: 'name', label: 'Nama lengkap', required: true }, { name: 'email', label: 'Email', type: 'email', required: true },
   { name: 'gender', label: 'Jenis kelamin', type: 'select', required: true, items: [{ label: 'Laki-laki', value: 'MALE' }, { label: 'Perempuan', value: 'FEMALE' }] },
   { name: 'birthDate', label: 'Tanggal lahir', type: 'date', required: true, max: toDateKey() },
   { name: 'joinDate', label: 'Tanggal bergabung', type: 'date', required: true },

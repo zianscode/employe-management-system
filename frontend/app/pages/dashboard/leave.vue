@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { LeaveRequest, LeaveRequestInput, LeavePreview } from '#shared/types/leave.types'
 import type { DropdownMenuItem, TableColumn, FormError } from '@nuxt/ui'
-import { UButton } from '#components'
 import { isAdminRole } from '#shared/constants/roles'
 import { LEAVE_TYPE_LABELS } from '#shared/constants/leave'
 const api = useApi()
@@ -29,10 +28,10 @@ const statuses = computed(() => [{ label: 'Semua status', value: 'all' }, ...cho
 const filtered = computed(() => (data.value?.data ?? []).filter(row => searchMatches(search.value, row.nama, row.nip) &&
   (type.value === 'all' || row.tipeCuti === type.value) && (status.value === 'all' || row.status === status.value)))
 const columns: TableColumn<LeaveRequest>[] = [
-  fieldColumn('nama', 'Karyawan', row => h(UButton, { variant: 'link', color: 'neutral', class: 'p-0 font-medium text-highlighted', onClick: () => show(row) }, () => row.nama)),
+  fieldColumn('nama', 'Karyawan', row => h('span', { class: 'font-medium text-highlighted' }, row.nama)),
   fieldColumn('nip', 'NIP'), fieldColumn('tipeCuti', 'Jenis', row => LEAVE_TYPE_LABELS[row.tipeCuti]),
   fieldColumn('tanggalMulai', 'Mulai'), fieldColumn('tanggalSelesai', 'Selesai'), fieldColumn('durasi', 'Hari kerja'),
-  fieldColumn('status', 'Status', row => statusDot(row.status)), actionsColumn()
+  fieldColumn('status', 'Status', row => statusDot(row.status))
 ]
 async function edit() {
   Object.assign(form, { type: 'ANNUAL', startDate: '', endDate: '', reason: '', employeeId: user.value?.employeeId })
@@ -65,8 +64,14 @@ async function reload() {
 async function save() { await submit(() => api.createLeaveRequest({ ...form, reason: form.reason.trim() }), async () => { editor.value = false; await reload() }) }
 function show(item: LeaveRequest) { detail.value = item; detailOpen.value = true }
 function menu(item: LeaveRequest): DropdownMenuItem[][] {
-  return [[{ label: 'Lihat detail', icon: 'i-lucide-file-text', onSelect: () => show(item) }],
-    ...(item.canCancel ? [[{ label: 'Batalkan pengajuan', icon: 'i-lucide-x', color: 'error' as const, onSelect: () => ask(item, 'cancel') }]] : [])]
+  return [
+    [{ label: 'Lihat detail', icon: 'i-lucide-file-text', onSelect: () => show(item) }],
+    [
+      ...(item.canApprove ? [{ label: 'Setujui', icon: 'i-lucide-check', onSelect: () => ask(item, 'approve') }] : []),
+      ...(item.canReject ? [{ label: 'Tolak', icon: 'i-lucide-x', color: 'error' as const, onSelect: () => ask(item, 'reject') }] : [])
+    ],
+    item.canCancel ? [{ label: 'Batalkan pengajuan', icon: 'i-lucide-ban', color: 'error' as const, onSelect: () => ask(item, 'cancel') }] : []
+  ]
 }
 const steps = computed(() => {
   const item = detail.value
@@ -119,18 +124,13 @@ async function decide() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Tidak ada pengajuan cuti yang cocok dengan pencarian atau filter ini."
+      :row-open="show"
+      :row-menu="menu"
     >
       <template #toolbar>
         <UInput v-model="search" icon="i-lucide-search" placeholder="Cari nama atau NIP" aria-label="Cari cuti" class="w-full sm:w-56" />
         <USelect v-model="type" :items="[{ label: 'Semua jenis', value: 'all' }, ...leaveOptions]" aria-label="Jenis cuti" class="w-full sm:w-44" />
         <USelect v-model="status" :items="statuses" aria-label="Status cuti" class="w-full sm:w-44" />
-      </template>
-      <template #actions="{ item }">
-        <div class="flex items-center justify-end gap-1">
-          <UButton v-if="item.canApprove" size="sm" color="success" variant="soft" @click="ask(item, 'approve')">Setujui</UButton>
-          <UButton v-if="item.canReject" size="sm" color="error" variant="soft" @click="ask(item, 'reject')">Tolak</UButton>
-          <SharedRowMenu :items="menu(item)" :label="'Tindakan untuk cuti ' + item.nama" />
-        </div>
       </template>
     </SharedDataTable>
 

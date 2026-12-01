@@ -58,6 +58,8 @@ Tombol hijau (`color="primary"`) hanya dipakai untuk aksi utama di sebuah halama
 
 Jarak antar kartu selalu 16px, memakai `gap-4` atau `space-y-4`. Kartu yang punya judul dibuat dengan `SharedPanel` atau `UCard`, supaya padding dan jarak judul ke isi sama di semua halaman. Tabel memakai `SharedDataTable`, yang sudah menyediakan judul, slot toolbar untuk pencarian dan filter, urutan kolom, serta paginasi.
 
+Tabel tidak punya kolom aksi. Kalau baris punya halaman atau jendela detail, isi prop `row-open`, dan klik pada baris akan membukanya. Aksi lain seperti Edit, Hapus, Setujui, atau Reset password dimasukkan ke `row-menu`, yang mengembalikan grup item `DropdownMenuItem` untuk baris tersebut. Menu ini muncul saat baris diklik kanan, atau ditekan lama di layar sentuh. Grup yang kosong dibuang otomatis, jadi item yang bergantung pada izin cukup dimasukkan secara bersyarat. Baris tanpa aksi sama sekali tetap memunculkan menu bawaan browser. Kalimat petunjuk di bawah tabel berganti sendiri antara versi mouse dan versi sentuh, dan isinya mengikuti prop mana yang diisi.
+
 Input tanggal, jam, dan periode bulan memakai `SharedDatePicker`, `SharedTimeInput`, dan `SharedMonthPicker`. Ketiganya dibangun dari `UInputDate`, `UInputTime`, dan `UCalendar`, dan nilainya tetap berupa teks `YYYY-MM-DD`, `HH:mm`, dan `YYYY-MM` seperti yang diminta API. Jangan memakai `type="date"`, `type="time"`, atau `type="month"` bawaan browser. Tombol Reset di kalender mengembalikan nilai ke bawaannya, yaitu hari ini atau bulan ini untuk filter, dan nilai awal form untuk field di dalam form.
 
 Tautan `/dashboard/leave#ajukan-cuti` dan `/dashboard/attendance#ajukan-koreksi` langsung membuka formulir pengajuan.

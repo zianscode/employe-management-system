@@ -14,8 +14,8 @@ const editingId = ref<string>()
 const form = reactive({ name: '', description: '', salaryBase: 0 })
 const departments = computed(() => (data.value?.data?.departments ?? []).filter(row => searchMatches(query.value, row.name, row.description)))
 const positions = computed(() => (data.value?.data?.positions ?? []).filter(row => searchMatches(query.value, row.name)))
-const departmentColumns: TableColumn<DepartmentRow>[] = [fieldColumn('name', 'Divisi'), fieldColumn('description', 'Deskripsi'), fieldColumn('employeeCount', 'Karyawan'), actionsColumn()]
-const positionColumns: TableColumn<PositionRow>[] = [fieldColumn('name', 'Jabatan'), fieldColumn('salaryBase', 'Gaji standar', row => formatCurrency(row.salaryBase)), fieldColumn('employeeCount', 'Karyawan'), actionsColumn()]
+const departmentColumns: TableColumn<DepartmentRow>[] = [fieldColumn('name', 'Divisi'), fieldColumn('description', 'Deskripsi'), fieldColumn('employeeCount', 'Karyawan')]
+const positionColumns: TableColumn<PositionRow>[] = [fieldColumn('name', 'Jabatan'), fieldColumn('salaryBase', 'Gaji standar', row => formatCurrency(row.salaryBase)), fieldColumn('employeeCount', 'Karyawan')]
 const selectedLabel = computed(() => group.value === 'departments' ? 'divisi' : 'jabatan')
 function edit(kind: typeof group.value, item?: DepartmentRow | PositionRow) {
   group.value = kind
@@ -37,7 +37,8 @@ function ask(kind: typeof group.value, item: DepartmentRow | PositionRow) {
   group.value = kind; editingId.value = item.id; form.name = item.name; confirmation.value = true
 }
 function menu(kind: typeof group.value, item: DepartmentRow | PositionRow): DropdownMenuItem[][] {
-  return [[{ label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => edit(kind, item) }], [{ label: 'Hapus', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => ask(kind, item) }]]
+  const label = kind === 'departments' ? 'divisi' : 'jabatan'
+  return [[{ label: 'Edit ' + label, icon: 'i-lucide-pencil', onSelect: () => edit(kind, item) }], [{ label: 'Hapus ' + label, icon: 'i-lucide-trash-2', color: 'error', onSelect: () => ask(kind, item) }]]
 }
 async function remove() {
   const id = editingId.value
@@ -58,9 +59,9 @@ async function remove() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Belum ada divisi. Tambahkan divisi pertama dari tombol di atas."
+      :row-menu="item => menu('departments', item)"
     >
       <template #toolbar><UInput v-model="query" icon="i-lucide-search" placeholder="Cari divisi" aria-label="Cari divisi" class="w-full sm:w-64" /></template>
-      <template #actions="{ item }"><SharedRowMenu :items="menu('departments', item)" :label="'Tindakan untuk divisi ' + item.name" /></template>
     </SharedDataTable>
     <SharedDataTable
       v-else
@@ -70,9 +71,9 @@ async function remove() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Belum ada jabatan. Tambahkan jabatan pertama dari tombol di atas."
+      :row-menu="item => menu('positions', item)"
     >
       <template #toolbar><UInput v-model="query" icon="i-lucide-search" placeholder="Cari jabatan" aria-label="Cari jabatan" class="w-full sm:w-64" /></template>
-      <template #actions="{ item }"><SharedRowMenu :items="menu('positions', item)" :label="'Tindakan untuk jabatan ' + item.name" /></template>
     </SharedDataTable>
     <UModal v-model:open="editor" :title="(editingId ? 'Edit ' : 'Tambah ') + selectedLabel">
       <template #body>

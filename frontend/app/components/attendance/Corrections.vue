@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AttendanceCorrectionInput, AttendanceCorrectionRow } from '#shared/types/attendance.types'
 import type { Result } from '~/utils/api/transport'
-import type { TableColumn, FormError } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn, FormError } from '@nuxt/ui'
 import { toDateKey } from '#shared/utils/date'
 
 const emit = defineEmits<{ change: [] }>()
@@ -22,8 +22,17 @@ const columns: TableColumn<AttendanceCorrectionRow>[] = [
   fieldColumn('nama', 'Karyawan'), fieldColumn('nip', 'NIP'), fieldColumn('tanggal', 'Tanggal'),
   fieldColumn('jamMasuk', 'Jam masuk'), fieldColumn('jamKeluar', 'Jam keluar'), fieldColumn('reason', 'Alasan'),
   fieldColumn('status', 'Status', row => statusDot(row.status)), fieldColumn('reviewedBy', 'Ditinjau oleh'),
-  fieldColumn('rejectionReason', 'Alasan penolakan'), actionsColumn()
+  fieldColumn('rejectionReason', 'Alasan penolakan')
 ]
+function menu(item: AttendanceCorrectionRow): DropdownMenuItem[][] {
+  return [
+    item.canReview ? [
+      { label: 'Setujui', icon: 'i-lucide-check', onSelect: () => ask(item, 'approve') },
+      { label: 'Tolak', icon: 'i-lucide-x', color: 'error' as const, onSelect: () => ask(item, 'reject') }
+    ] : [],
+    item.canCancel ? [{ label: 'Batalkan pengajuan', icon: 'i-lucide-ban', color: 'error' as const, onSelect: () => ask(item, 'cancel') }] : []
+  ]
+}
 function validate(): FormError[] {
   const errors: FormError[] = []
   if (!input.date || input.date < minDate || input.date > maxDate) errors.push({ name: 'date', message: 'Pilih tanggal dalam 30 hari terakhir' })
@@ -72,16 +81,10 @@ async function decide() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Belum ada pengajuan koreksi absensi."
+      :row-menu="menu"
     >
       <template v-if="user?.employeeId" #toolbar>
         <UButton id="ajukan-koreksi" icon="i-lucide-plus" @click="openEditor">Ajukan koreksi</UButton>
-      </template>
-      <template #actions="{ item }">
-        <div class="flex gap-1">
-          <UButton v-if="item.canReview" size="sm" variant="soft" color="success" @click="ask(item, 'approve')">Setujui</UButton>
-          <UButton v-if="item.canReview" size="sm" variant="soft" color="error" @click="ask(item, 'reject')">Tolak</UButton>
-          <UButton v-if="item.canCancel" size="sm" variant="outline" color="neutral" @click="ask(item, 'cancel')">Batalkan</UButton>
-        </div>
       </template>
     </SharedDataTable>
     <UModal v-model:open="editor" title="Ajukan koreksi absensi" description="Isi jam yang benar. Atasan atau HR akan meninjau pengajuan ini.">

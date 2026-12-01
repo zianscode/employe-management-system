@@ -17,10 +17,10 @@ async function signIn() {
 
 <template>
   <div class="space-y-8">
-    <SharedPageHeading title="Masuk ke akun Anda" description="Gunakan email kantor dan password yang diberikan HR." />
+    <SharedPageHeading title="Masuk ke akun Anda" description="Gunakan email dan password yang diberikan HR." />
     <UForm :state="state" :validate="validate" class="space-y-5" @submit="signIn">
-      <UFormField name="email" label="Email kantor" required>
-        <UInput v-model="state.email" type="email" autocomplete="username" placeholder="nama@perusahaan.com" class="w-full" />
+      <UFormField name="email" label="Email" required>
+        <UInput v-model="state.email" type="email" autocomplete="username" placeholder="nama@contoh.com" class="w-full" />
       </UFormField>
       <UFormField name="password" label="Password" required>
         <template #hint><NuxtLink to="/auth/forgot-password" class="font-medium text-primary hover:underline">Lupa password?</NuxtLink></template>

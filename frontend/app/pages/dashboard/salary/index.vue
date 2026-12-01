@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import type { SalaryRecord } from '#shared/types/salary.types'
 import { isAdminRole } from '#shared/constants/roles'
 import { toDateKey } from '#shared/utils/date'
@@ -39,8 +39,15 @@ const columns: TableColumn<SalaryRecord>[] = [
   fieldColumn('pph21', 'PPh 21', row => formatCurrency(row.pph21)),
   fieldColumn('deduction', 'Total potongan', row => formatCurrency(row.deduction)),
   fieldColumn('totalSalary', 'Gaji bersih', row => h('span', { class: 'font-semibold text-highlighted' }, formatCurrency(row.totalSalary))),
-  fieldColumn('status', 'Status', row => statusDot(row.status, statusText(row.status))), actionsColumn()
+  fieldColumn('status', 'Status', row => statusDot(row.status, statusText(row.status)))
 ]
+const slip = (item: SalaryRecord) => '/dashboard/salary/' + item.id + '/slip'
+function menu(item: SalaryRecord): DropdownMenuItem[][] {
+  return [[
+    { label: 'Buka slip gaji', icon: 'i-lucide-file-text', to: slip(item) },
+    ...(admin.value && item.status === 'Pending' ? [{ label: 'Tandai dibayar', icon: 'i-lucide-circle-check', onSelect: () => ask('individual', item) }] : [])
+  ]]
+}
 const confirm = ref(false)
 const selected = ref<SalaryRecord | null>(null)
 const mode = ref<'generate' | 'period' | 'individual'>('generate')
@@ -96,16 +103,12 @@ async function execute() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       :empty="rows.length ? 'Tidak ada slip yang cocok dengan pencarian atau filter ini.' : admin ? 'Belum ada slip untuk periode ini. Tekan Hitung gaji untuk membuatnya.' : 'Belum ada slip untuk periode ini.'"
+      :row-open="item => navigateTo(slip(item))"
+      :row-menu="menu"
     >
       <template #toolbar>
         <UInput v-model="search" icon="i-lucide-search" placeholder="Cari nama atau NIP" aria-label="Cari slip gaji" class="w-full sm:w-56" />
         <USelect v-model="status" :items="[{ label: 'Semua status', value: 'all' }, { label: 'Dibayar', value: 'Dibayar' }, { label: 'Belum dibayar', value: 'Pending' }]" aria-label="Status pembayaran" class="w-full sm:w-44" />
-      </template>
-      <template #actions="{ item }">
-        <div class="flex items-center justify-end gap-1">
-          <UButton v-if="admin && item.status === 'Pending'" size="sm" color="success" variant="soft" @click="ask('individual', item)">Tandai dibayar</UButton>
-          <UButton size="sm" color="neutral" variant="soft" icon="i-lucide-file-text" :to="'/dashboard/salary/' + item.id + '/slip'">Slip</UButton>
-        </div>
       </template>
     </SharedDataTable>
     <SharedConfirm

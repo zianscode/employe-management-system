@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { Attendance } from '#shared/types/attendance.types'
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
+import { isAdminRole } from '#shared/constants/roles'
 import { toDateKey } from '#shared/utils/date'
 
 const api = useApi()
+const { user } = useSession()
+const admin = computed(() => isAdminRole(user.value?.role))
 const { downloading, exportCsv } = useCsv()
 const today = toDateKey()
 const date = useState('attendance-date', () => today)
@@ -19,6 +22,8 @@ const columns: TableColumn<Attendance>[] = [
   fieldColumn('nama', 'Karyawan'), fieldColumn('nip', 'NIP'), fieldColumn('tanggal', 'Tanggal'), fieldColumn('jamMasuk', 'Masuk'),
   fieldColumn('jamKeluar', 'Pulang'), fieldColumn('jamKerja', 'Jam kerja'), fieldColumn('status', 'Status', row => statusDot(row.status)), fieldColumn('keterangan', 'Keterangan')
 ]
+const profile = (item: Attendance) => '/dashboard/employees/' + item.employeeId
+const menu = (item: Attendance): DropdownMenuItem[][] => [[{ label: 'Lihat data karyawan', icon: 'i-lucide-user-round', to: profile(item) }]]
 async function changed() { await Promise.all([refresh(), refreshStats()]) }
 </script>
 
@@ -44,6 +49,8 @@ async function changed() { await Promise.all([refresh(), refreshStats()]) }
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Tidak ada absensi yang cocok dengan pencarian ini."
+      :row-open="admin ? item => navigateTo(profile(item)) : undefined"
+      :row-menu="admin ? menu : undefined"
     >
       <template #toolbar>
         <UInput v-model="search" icon="i-lucide-search" placeholder="Cari nama atau NIP" aria-label="Cari absensi" class="w-full sm:w-56" />

@@ -48,7 +48,7 @@ async function savePassword(input: PasswordData) {
     </UCard>
     <USkeleton v-else-if="pending" class="h-80" />
     <UAlert v-else-if="!state" color="error" variant="soft" icon="i-lucide-circle-alert" :description="data?.message || 'Profil tidak dapat dibuka'" />
-    <UForm v-else :state="state" :validate="validate" class="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]" @submit="save">
+    <UForm v-else :state="state" :validate="validate" class="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]" @submit="save">
       <UCard as="aside" class="lg:sticky lg:top-22" aria-label="Ringkasan profil">
         <SharedAvatarUpload v-model="state.avatar" v-model:checking="checkingAvatar" :name="state.namaLengkap" stacked>
           <p class="text-lg font-semibold text-pretty text-highlighted">{{ state.namaLengkap || 'Nama belum diisi' }}</p>

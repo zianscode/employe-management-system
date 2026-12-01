@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PayrollComponentRow } from '#shared/types/salary.types'
-import type { TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import { formatCurrency } from '#shared/utils/format'
 const props = defineProps<{ employeeId: string }>()
 const api = useApi()
@@ -11,7 +11,10 @@ const editor = ref(false)
 const types = [{ label: 'Tunjangan', value: 'ALLOWANCE' }, { label: 'Potongan', value: 'DEDUCTION' }]
 const selected = ref<PayrollComponentRow | null>(null)
 const confirm = ref(false)
-const columns: TableColumn<PayrollComponentRow>[] = [fieldColumn('name', 'Komponen'), fieldColumn('type', 'Jenis', row => row.type === 'ALLOWANCE' ? 'Tunjangan' : 'Potongan'), fieldColumn('amount', 'Nominal', row => formatCurrency(row.amount)), actionsColumn()]
+const columns: TableColumn<PayrollComponentRow>[] = [fieldColumn('name', 'Komponen'), fieldColumn('type', 'Jenis', row => row.type === 'ALLOWANCE' ? 'Tunjangan' : 'Potongan'), fieldColumn('amount', 'Nominal', row => formatCurrency(row.amount))]
+const menu = (item: PayrollComponentRow): DropdownMenuItem[][] => [[
+  { label: 'Hapus komponen', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { selected.value = item; confirm.value = true } }
+]]
 async function save() {
   await submit(() => api.addPayrollComponent(props.employeeId, { ...form, name: form.name.trim(), amount: Number(form.amount) }), async () => {
     editor.value = false
@@ -34,12 +37,10 @@ async function remove() {
       :loading="pending"
       :error="data && !data.success ? data.message : undefined"
       empty="Belum ada komponen gaji tetap."
+      :row-menu="menu"
     >
       <template #toolbar>
         <UButton icon="i-lucide-plus" color="neutral" variant="soft" @click="editor = true">Tambah komponen</UButton>
-      </template>
-      <template #actions="{ item }">
-        <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" :aria-label="'Hapus ' + item.name" @click="selected = item; confirm = true" />
       </template>
     </SharedDataTable>
     <UModal v-model:open="editor" title="Tambah komponen gaji" description="Nominal dihitung dalam rupiah utuh setiap bulan.">

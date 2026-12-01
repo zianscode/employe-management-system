@@ -1,32 +1,41 @@
 # Backend Employee Management System
 
-Go 1.27.4, Gin, GORM, Goose, dan PostgreSQL. `internal/modules` mencakup identitas, karyawan, organisasi, pengaturan, absensi, cuti, payroll, dashboard, laporan, audit, dan worker notifikasi. `internal/platform` menangani HTTP, CSV, kalender kerja Jakarta, SMTP, koneksi PostgreSQL, dan migrasi. `api/openapi.yaml` mendefinisikan endpoint REST.
+Backend ditulis dengan Go 1.27.4, Gin, GORM, Goose, dan PostgreSQL. Logika bisnis ada di `internal/modules`, satu folder per fitur: identitas dan sesi, karyawan, organisasi, pengaturan, absensi, cuti, payroll, dashboard, laporan, audit, dan worker notifikasi. `internal/platform` berisi hal yang dipakai bersama, yaitu konfigurasi, routing HTTP, ekspor CSV, kalender kerja zona Jakarta, SMTP, koneksi PostgreSQL, dan migrasi. Daftar endpoint REST ada di `api/openapi.yaml`.
 
-Jalankan dari `backend/`. Atur variabel proses berdasarkan `.env.example` dan gunakan [setup dari awal](../README.md#jalankan-dari-awal-di-windows) untuk membuat database dan akun lokal.
+Semua perintah di bawah dijalankan dari folder `backend/`. Untuk membuat database dan akun lokal dari nol, ikuti [panduan di README utama](../README.md#jalankan-dari-awal-di-windows).
 
 ```powershell
-$env:DATABASE_URL = 'postgresql://ems:replace-me@127.0.0.1:5432/employee_management'
-$env:HTTP_ADDR = '127.0.0.1:8080'
-$env:APP_ORIGIN = 'http://127.0.0.1:3000'
+if (-not (Test-Path -LiteralPath .env)) {
+  Copy-Item -LiteralPath .env.example -Destination .env
+}
 go mod download
+```
+
+Isi `DATABASE_URL` di `.env` dengan kredensial PostgreSQL lokal. API, migrasi, dan bootstrap membaca `.env` dari folder tempat perintah dijalankan. Variabel yang sudah ada di environment proses selalu dipakai lebih dulu, termasuk yang nilainya kosong. Di produksi, berikan konfigurasi langsung ke proses dan tidak perlu file `.env`. File ini sudah diabaikan Git. Kalau filenya ada tapi rusak atau tidak bisa dibaca, perintah berhenti dan menampilkan pesan konfigurasi.
+
+`APP_ORIGIN` harus sama persis dengan alamat yang dibuka di browser, termasuk host dan port. Backend menolak request yang mengubah data, termasuk login, dengan 403 jika header `Origin` tidak cocok. Hanya GET, HEAD, dan OPTIONS yang tidak diperiksa. File contoh berisi `http://localhost:3000`. Kalau Anda membuka Nuxt lewat `http://127.0.0.1:3000`, ubah nilainya.
+
+```powershell
 go run ./cmd/migrate up
 go run ./cmd/migrate status
 go run ./cmd/api
 ```
 
-| Endpoint | Hasil |
-| --- | --- |
-| `GET /healthz` | Status proses HTTP. |
-| `GET /readyz` | `200` bila PostgreSQL merespons dan migrasi Goose yang diperlukan sudah diterapkan. `503` bila database tidak tersedia atau migrasi tertunda. |
-| `GET /openapi.yaml` | Kontrak yang disertakan pada binary. |
+`GET /healthz` hanya memastikan proses HTTP hidup. `GET /readyz` mengembalikan 200 jika PostgreSQL merespons dan semua migrasi Goose yang dibutuhkan sudah diterapkan. Jika tidak, hasilnya 503 dengan kode `DATABASE_UNAVAILABLE` atau `SCHEMA_NOT_READY`. `GET /openapi.yaml` menyajikan kontrak yang ikut dikompilasi ke dalam binary.
+
+Koneksi baru ke PostgreSQL dibatasi 5 detik, dan koneksi yang menganggur lebih dari 5 menit ditutup. Keduanya diatur di `internal/platform/postgres/postgres.go`. Jadi kalau login gagal dengan 500 setelah sekitar lima detik, cek dulu apakah PostgreSQL atau komputernya sedang lambat sebelum mencurigai kode.
 
 ## Migrasi database
 
-Pilih satu pemilik migrasi per database. Jalankan perintah dari `backend/` dengan `DATABASE_URL` eksplisit. Server API tidak menjalankan migrasi saat startup. Gunakan role migrasi terpisah dari role aplikasi pada lingkungan produksi.
+Pilih satu pihak yang bertanggung jawab menjalankan migrasi untuk tiap database. Jalankan perintahnya dari `backend/` dengan `DATABASE_URL` yang ditulis jelas. Server API tidak pernah menjalankan migrasi saat start. Di produksi, gunakan role migrasi yang terpisah dari role aplikasi.
 
-- **Database kosong** dapat dibuat dengan `go run ./cmd/migrate up`. Goose membangun skema aplikasi dari baseline enam migrasi Prisma dan menerapkan perubahan aditif. Riwayat untuk database baru ini dikelola Goose.
-- **Database Prisma yang belum diadopsi** memerlukan `go run ./cmd/migrate baseline` sekali sebelum `up`. Cadangkan database dan avatar. Perintah memeriksa enam migrasi Prisma yang selesai dan sidik jari katalog PostgreSQL. Jika cocok, transaksi mencatat versi `0` dan `1` pada tabel metadata Goose. Gunakan salinan terisolasi untuk rehearsal. Pada database yang sudah diadopsi, jalankan `up` untuk menerapkan migrasi yang tertunda. Phase 3 menambahkan `EMSNotificationOutbox` pada versi `3`.
-- **Status** dapat diperiksa dengan `go run ./cmd/migrate status`. Baseline SQL bersifat forward-only. Gunakan artefak aplikasi sebelumnya dengan skema kompatibel untuk rollback.
+Database kosong cukup dibuat dengan `go run ./cmd/migrate up`. Goose membangun skema dari baseline enam migrasi Prisma lama, lalu menerapkan perubahan sesudahnya. Untuk database baru seperti ini, seluruh riwayatnya langsung dikelola Goose.
+
+Database Prisma yang belum diadopsi perlu `go run ./cmd/migrate baseline` satu kali sebelum `up`. Backup dulu database dan folder avatarnya. Perintah baseline memeriksa enam migrasi Prisma yang sudah selesai dan sidik jari katalog PostgreSQL. Kalau semuanya cocok, versi `0` dan `1` dicatat ke tabel metadata Goose dalam satu transaksi. Latih langkah ini pada salinan database terlebih dulu. Untuk database yang sudah diadopsi, cukup jalankan `up` untuk menerapkan migrasi yang tertunda. Versi `3` menambahkan tabel `EMSNotificationOutbox`, dan versi `4` menambahkan indeks periode `Salary_period_idx`.
+
+Status migrasi bisa dilihat dengan `go run ./cmd/migrate status`. Migrasi SQL di sini hanya berjalan maju. Untuk rollback, kembalikan artefak aplikasi versi sebelumnya yang skemanya masih cocok.
+
+Enam migrasi SQL dari masa sebelum Goose disimpan di `migrations/legacy/` sebagai riwayat dan bahan restore. [Arsip SQL lama](migrations/legacy/README.md)
 
 ## Build dan tes
 
@@ -36,22 +45,20 @@ go vet ./...
 go test -count=1 ./...
 ```
 
-Suite berikut dilewati bila variabel DSN terkait kosong. Buat tiga database disposable dengan nama pada tabel, menggunakan akun uji PostgreSQL. Arahkan `DATABASE_URL` secara bergantian ke masing-masing database dan jalankan `go run ./cmd/migrate up` sampai versi 4. Atur variabel berikut sebelum `go test -count=1 ./...`. Ketiga suite REST mensyaratkan host `127.0.0.1` dan menulis fixture sintetis. Tes reset memakai pengirim email uji.
+Suite integrasi di bawah otomatis dilewati kalau variabel DSN untuk suite itu kosong. Untuk menjalankannya, buat tiga database sekali pakai dengan nama seperti pada tabel, memakai akun uji PostgreSQL. Arahkan `DATABASE_URL` ke tiap database secara bergantian dan jalankan `go run ./cmd/migrate up` sampai versi 4. Setelah itu setel variabelnya dan jalankan `go test -count=1 ./...`. Ketiga suite REST hanya mau berjalan di host `127.0.0.1` dan mengisi database dengan data uji buatan. Tes reset password memakai pengirim email uji.
 
-| Variabel | Database | Cakupan |
+| Variabel | Database | Yang diuji |
 | --- | --- | --- |
-| `EMS_PHASE2_TEST_DATABASE_URL` | `phase2_test` | Sesi, login, reset, onboarding, otorisasi, dan data HR |
+| `EMS_PHASE2_TEST_DATABASE_URL` | `phase2_test` | Sesi, login, reset password, onboarding, otorisasi, dan data HR |
 | `EMS_PHASE3_TEST_DATABASE_URL` | `phase3_test` | Absensi dan koreksi, cuti dan kuota, audit, dan outbox |
-| `EMS_PAYROLL_TEST_DATABASE_URL` | `phase5_rest` | REST payroll, dashboard, laporan, CSV, slip historis, dan outbox |
-| `EMS_GOOSE_TEST_DATABASE_URL` | Database uji yang sudah dimigrasikan, misalnya `phase5_rest` | Pemetaan 14 model melalui pembacaan metadata skema |
+| `EMS_PAYROLL_TEST_DATABASE_URL` | `phase5_rest` | REST payroll, dashboard, laporan, CSV, slip lama, dan outbox |
+| `EMS_GOOSE_TEST_DATABASE_URL` | Database uji yang sudah dimigrasikan, misalnya `phase5_rest` | Pemetaan 14 model lewat metadata skema |
 
-Migrasi versi `4` menambahkan indeks periode `Salary_period_idx`. Enam migrasi SQL sebelum Goose dan metadata dialek disimpan di `migrations/legacy/` untuk riwayat dan restore. [Arsip SQL](migrations/legacy/README.md)
-
-Suite Go juga memeriksa 43 vektor payroll dengan nilai referensi dari kalkulator lama, termasuk nominal, metode PPh 21, dan snapshot tunjangan serta potongan. Worker email berjalan jika `SMTP_EMAIL` dan `SMTP_PASSWORD` dikonfigurasi.
+Suite Go juga mencocokkan 43 kasus payroll dengan angka referensi dari kalkulator lama, termasuk nominal, metode PPh 21, serta snapshot tunjangan dan potongan. Worker email hanya aktif jika `SMTP_EMAIL` dan `SMTP_PASSWORD` diisi.
 
 ## Admin pertama
 
-Setelah `go run ./cmd/migrate up` pada database baru, jalankan perintah berikut dari `backend/`.
+Setelah `go run ./cmd/migrate up` pada database baru, jalankan perintah ini dari `backend/`.
 
 ```powershell
 $adminSecurePassword = Read-Host 'Password sementara' -AsSecureString
@@ -64,6 +71,6 @@ try {
 }
 ```
 
-Bootstrap membutuhkan tabel pengguna dan karyawan kosong. Administrator berperan `SUPER_ADMIN`, wajib mengganti password sementara, dan menyelesaikan onboarding. Database dengan akun yang sudah ada memakai kredensial sebelumnya.
+Bootstrap hanya berjalan jika tabel pengguna dan karyawan masih kosong. Akun yang dibuat berperan `SUPER_ADMIN`, wajib mengganti password sementara, dan harus melengkapi profil saat login pertama. Database yang sudah punya akun tetap memakai kredensial yang lama.
 
-[Deployment, backup, dan rollback](../README.md#deployment-dan-rollback)
+Panduan deployment, backup, dan rollback ada di [README utama](../README.md#deployment-dan-rollback).

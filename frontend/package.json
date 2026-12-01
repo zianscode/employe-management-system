@@ -1,50 +1,42 @@
 {
-  "name": "employee_management_system",
-  "version": "0.1.0",
+  "name": "employee-management-frontend",
   "private": true,
   "type": "module",
-  "description": "Next.js frontend for the Employee Management System Go API.",
+  "description": "Nuxt frontend for the Employee Management System",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
-    "dev": "next dev",
-    "dev:turbo": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint src",
-    "check:runtime": "node scripts/check-runtime.mjs",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "test:watch": "node --watch --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit --incremental false"
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck",
+    "test": "node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cmdk": "1.0.4",
-    "lucide-react": "^0.454.0",
-    "next": "15.5.29",
-    "next-themes": "^0.4.4",
-    "radix-ui": "^1.8.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-is": "^19.1.0",
-    "recharts": "3.0.2",
-    "sonner": "^1.7.1",
-    "tailwind-merge": "^2.5.5",
-    "tw-animate-css": "^1.4.0"
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@iconify-json/lucide": "1.2.160",
+    "@internationalized/date": "3.12.4",
+    "@nuxt/icon": "2.6.3",
+    "@nuxt/ui": "4.13.1",
+    "nuxt": "4.7.0",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.46",
+    "vue-router": "^5.0.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "15.5.29",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "@nuxt/eslint": "1.17.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.15.0",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.14"
   },
   "overrides": {
-    "next@15.5.29": {
-      "postcss": "8.5.33"
+    "readdir-glob": {
+      "minimatch": "11.0.9"
     }
   }
 }

@@ -2,23 +2,16 @@
 
 # dependencies
 /frontend/node_modules/
-/frontend/.pnp
-.pnp.*
-/frontend/.yarn/*
-!/frontend/.yarn/patches
-!/frontend/.yarn/plugins
-!/frontend/.yarn/releases
-!/frontend/.yarn/versions
 
 # testing
 /frontend/coverage/
 
-# next.js
-/frontend/.next/
-/frontend/out/
+# Nuxt
+/frontend/.nuxt/
+/frontend/.output/
+/frontend/.data/
 
 # production
-/frontend/build/
 /backend/bin/
 /backend/uploads/
 
@@ -85,7 +78,6 @@ GEMINI.md
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # historical user uploads
 /frontend/public/uploads/

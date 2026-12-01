@@ -40,6 +40,8 @@ func evaluate(record *Attendance, schedule settings.CompanySetting) {
 	}
 }
 
+func Evaluate(record *Attendance, schedule settings.CompanySetting) { evaluate(record, schedule) }
+
 func workHours(hours float64) string {
 	if hours == 0 {
 		return "-"

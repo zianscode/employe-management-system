@@ -168,6 +168,11 @@ func loadInputs(tx *gorm.DB, peopleIDs []string, start, end time.Time) (map[stri
 	return inputs, nil
 }
 
+func Generate(db *gorm.DB, actor identity.Actor, month, year int) (processed, skippedPaid int, err error) {
+	result, err := generate(db, actor, month, year)
+	return result.Processed, result.SkippedPaid, err
+}
+
 func generate(db *gorm.DB, actor identity.Actor, month, year int) (generation, error) {
 	start, end := workday.Month(month, year)
 	var result generation

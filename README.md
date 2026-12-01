@@ -13,7 +13,7 @@ frontend/
   shared/                Tipe OpenAPI, aturan tampilan, dan utilitas
   tests/                 Tes API dan aturan antarmuka
 backend/
-  cmd/{api,migrate,bootstrap}/  Proses API dan perintah operasional
+  cmd/{api,migrate,bootstrap,seed}/  Proses API, perintah operasional, dan data contoh
   internal/modules/      Modul bisnis dan worker notifikasi
   internal/platform/     HTTP, PostgreSQL, migrasi, SMTP, dan kalender kerja
   api/openapi.yaml       Kontrak REST
@@ -82,6 +82,8 @@ try {
   Remove-Item Env:BOOTSTRAP_ADMIN_PASSWORD
 }
 ```
+
+Kalau admin tidak perlu mengganti password dan mengisi onboarding, tambahkan `-ready`, dan pakai `-avatar` untuk memasang foto profil. [Penjelasan opsi bootstrap](backend/README.md#admin-pertama). Untuk mengisi database dengan karyawan, absensi, cuti, dan gaji contoh, jalankan [seeder](backend/README.md#data-contoh) setelah bootstrap.
 
 Setelah migrasi dan bootstrap selesai, jalankan API dan biarkan terminal ini tetap terbuka.
 

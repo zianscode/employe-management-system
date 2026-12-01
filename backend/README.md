@@ -71,6 +71,33 @@ try {
 }
 ```
 
-Bootstrap hanya berjalan jika tabel pengguna dan karyawan masih kosong. Akun yang dibuat berperan `SUPER_ADMIN`, wajib mengganti password sementara, dan harus melengkapi profil saat login pertama. Database yang sudah punya akun tetap memakai kredensial yang lama.
+Bootstrap hanya berjalan jika tabel pengguna dan karyawan masih kosong. Akun yang dibuat berperan `SUPER_ADMIN`. Secara bawaan, admin wajib mengganti password sementara dan melengkapi profil saat login pertama. Database yang sudah punya akun tetap memakai kredensial yang lama.
+
+Tambahkan `-ready` kalau password yang Anda ketik memang password tetap. Admin lalu bisa langsung masuk ke dashboard tanpa ganti password dan tanpa onboarding. Opsi `-avatar` memasang foto profil dari file JPEG, PNG, GIF, atau WebP, dengan batas yang sama seperti unggahan di aplikasi: maksimal 4 MB, 4.096 piksel per sisi, dan 12 megapiksel. Foto disimpan ke `AVATAR_DIR`, jadi jalankan perintahnya dari `backend/` seperti API. Contohnya, ganti baris `go run` di dalam blok `try` di atas dengan baris ini.
+
+```powershell
+  go run ./cmd/bootstrap -email 'admin@example.com' -name 'Admin EMS' -avatar '../frontend/public/images/seed/admin-avatar.jpg' -ready
+```
+
+## Data contoh
+
+Untuk mencoba aplikasi dengan data yang sudah terisi, jalankan seeder setelah admin pertama dibuat. Seeder hanya mau berjalan di database yang isinya baru admin dari bootstrap, jadi data yang sudah ada tidak akan tertimpa atau tergandakan.
+
+```powershell
+$seedSecurePassword = Read-Host 'Password untuk semua akun contoh' -AsSecureString
+$env:SEED_PASSWORD = [System.Net.NetworkCredential]::new('', $seedSecurePassword).Password
+Remove-Variable seedSecurePassword
+try {
+  go run ./cmd/seed
+} finally {
+  Remove-Item Env:SEED_PASSWORD
+}
+```
+
+Seeder membuat perusahaan contoh, enam divisi, sebelas jabatan, hari libur bertanggal tetap, dan 16 karyawan dengan profil lengkap. Isinya juga absensi tiga bulan terakhir termasuk bulan berjalan, pengajuan cuti dan koreksi absensi dengan status yang berbeda, komponen gaji, serta slip gaji. Slip untuk bulan sebelumnya ditandai sudah dibayar, sedangkan slip bulan berjalan dibiarkan belum dibayar supaya tombol Tandai dibayar bisa dicoba.
+
+Semua akun contoh memakai password yang Anda ketik dan email berakhiran `ems.test`. Seeder tidak memasukkan apa pun ke antrean email, jadi tidak ada email sungguhan yang terkirim. Daftar email beserta perannya tampil setelah seeder selesai. Satu karyawan berstatus Resign sehingga akunnya tidak bisa login, dan satu karyawan masa percobaannya sudah lewat tiga bulan sehingga tombol Aktifkan muncul di daftar karyawan. Admin dari bootstrap ikut mendapat slip Rp 0 karena gaji pokoknya belum diisi. Isi gaji pokoknya lewat Edit data jika perlu.
+
+Gaji dihitung dengan logika yang sama seperti tombol Hitung gaji, dan semua langkah berjalan dalam satu transaksi. Kalau ada yang gagal, tidak ada data yang tersimpan. Tambahkan `-dry-run` untuk mencoba tanpa menyimpan apa pun, atau `-months` untuk mengatur jumlah bulan yang dibuat (1 sampai 6, bawaannya 3).
 
 Panduan deployment, backup, dan rollback ada di [README utama](../README.md#deployment-dan-rollback).
